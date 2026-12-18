@@ -31,10 +31,23 @@
       color: var(--text);
       font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
       padding: 16px;
+      overflow-x: hidden;
+    }
+
+    /* Neige animée + traînée au doigt */
+    #snowCanvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 2;
     }
 
     /* --- Disposition mobile par défaut (verticale) --- */
     .player {
+      position: relative;
+      z-index: 1;
       width: min(390px, 100%);
       background: var(--card);
       backdrop-filter: blur(18px);
@@ -54,13 +67,9 @@
     .top-bar {
       width: 100%;
       display: flex;
-      justify-content: center;
+      justify-content: space-between;
       align-items: center;
       gap: 8px;
-    }
-
-    .top-bar.has-pip {
-      justify-content: space-between;
     }
 
     .status-bar {
@@ -104,7 +113,6 @@
     }
 
     .pip-btn {
-      display: none;
       border: 1px solid var(--border);
       border-radius: 999px;
       background: rgba(255, 255, 255, 0.06);
@@ -114,10 +122,6 @@
       font-weight: 600;
       cursor: pointer;
       transition: background 0.2s ease, transform 0.15s ease;
-    }
-
-    .top-bar.has-pip .pip-btn {
-      display: inline-block;
     }
 
     .pip-btn:hover { background: rgba(255, 255, 255, 0.14); }
@@ -233,10 +237,17 @@
       letter-spacing: -0.01em;
     }
 
+    .artist-sub {
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: #a5b4fc;
+      margin: 4px 0 0;
+    }
+
     .now-playing {
-      font-size: 0.92rem;
+      font-size: 0.88rem;
       color: var(--muted);
-      margin: 6px 0 0;
+      margin: 4px 0 0;
       min-height: 1.3em;
       max-width: 100%;
       white-space: nowrap;
@@ -309,6 +320,7 @@
     /* Barre de volume */
     .volume {
       width: 100%;
+      min-width: 0;
       display: flex;
       align-items: center;
       gap: 12px;
@@ -334,6 +346,7 @@
       cursor: pointer;
       border-radius: 8px;
       opacity: 0.85;
+      flex-shrink: 0;
       transition: opacity 0.2s ease, transform 0.15s ease;
     }
 
@@ -348,6 +361,7 @@
       color: var(--muted);
       min-width: 34px;
       text-align: right;
+      flex-shrink: 0;
       font-variant-numeric: tabular-nums;
     }
 
@@ -355,6 +369,8 @@
       -webkit-appearance: none;
       appearance: none;
       flex: 1;
+      min-width: 0;
+      width: 100%;
       height: 6px;
       border-radius: 999px;
       background: linear-gradient(
@@ -401,11 +417,11 @@
       .player {
         width: min(760px, 94vw);
         display: grid;
-        grid-template-columns: 260px 1fr;
+        grid-template-columns: 240px minmax(0, 1fr);
         grid-template-rows: auto 1fr;
-        column-gap: 36px;
+        column-gap: 32px;
         row-gap: 12px;
-        padding: 32px 38px;
+        padding: 32px;
         border-radius: 32px;
         text-align: left;
         align-items: center;
@@ -414,41 +430,37 @@
       .top-bar {
         grid-column: 2;
         grid-row: 1;
-        justify-content: flex-start;
-      }
-
-      .top-bar.has-pip {
         justify-content: space-between;
       }
 
       .vinyl-stage {
         grid-column: 1;
         grid-row: 1 / span 2;
-        width: 250px;
-        height: 250px;
+        width: 240px;
+        height: 240px;
         margin: 0;
       }
 
       .vinyl {
-        width: 240px;
-        height: 240px;
+        width: 230px;
+        height: 230px;
         background:
           radial-gradient(circle at center,
-            transparent 0 44px,
-            rgba(255,255,255,0.06) 45px,
-            transparent 46px,
+            transparent 0 42px,
+            rgba(255,255,255,0.06) 43px,
+            transparent 44px,
+            transparent 58px,
+            rgba(255,255,255,0.05) 59px,
             transparent 60px,
-            rgba(255,255,255,0.05) 61px,
-            transparent 62px,
+            transparent 74px,
+            rgba(255,255,255,0.06) 75px,
             transparent 76px,
-            rgba(255,255,255,0.06) 77px,
-            transparent 78px,
-            transparent 94px,
-            rgba(255,255,255,0.05) 95px,
-            transparent 96px,
-            transparent 110px,
-            rgba(255,255,255,0.07) 111px,
-            transparent 112px
+            transparent 90px,
+            rgba(255,255,255,0.05) 91px,
+            transparent 92px,
+            transparent 106px,
+            rgba(255,255,255,0.07) 107px,
+            transparent 108px
           ),
           conic-gradient(
             from 35deg,
@@ -463,8 +475,8 @@
       }
 
       .label {
-        width: 92px;
-        height: 92px;
+        width: 88px;
+        height: 88px;
       }
 
       .details {
@@ -478,24 +490,27 @@
       }
 
       .now-playing {
-        font-size: 1rem;
-        margin-top: 8px;
+        font-size: 0.95rem;
+        margin-top: 4px;
       }
 
       .eq {
-        margin-top: 14px;
+        margin-top: 12px;
       }
 
       .controls {
-        margin-top: 24px;
+        width: 100%;
+        margin-top: 20px;
+        display: flex;
+        flex-wrap: wrap;
         flex-direction: row;
         align-items: center;
-        gap: 16px;
+        gap: 14px;
       }
 
       .volume {
-        flex: 1;
-        min-width: 180px;
+        flex: 1 1 200px;
+        min-width: 0;
       }
     }
 
@@ -509,8 +524,10 @@
   </style>
 </head>
 <body>
+  <canvas id="snowCanvas" aria-hidden="true"></canvas>
+
   <div id="player" class="player">
-    <div id="topBar" class="top-bar">
+    <div class="top-bar">
       <div id="badge" class="status-bar">
         <span class="dot"></span>
         <span id="status">Prêt</span>
@@ -530,6 +547,7 @@
 
     <div class="details">
       <h1 id="stationName" class="title">Noël avec Andrew</h1>
+      <p id="artistName" class="artist-sub">Andrew Signature</p>
       <p id="nowPlaying" class="now-playing">Clique sur Play pour écouter</p>
 
       <div class="eq" aria-hidden="true">
@@ -564,19 +582,20 @@
     const base = `https://${sub}.${domain}`;
 
     const station = {
-      name: "Noël avec Andrew",
+      title: "Noël avec Andrew",
+      artist: "Andrew Signature",
       streamUrl: `${base}/stream%0A`,
       cover: "./noelsigne.png",
       metadataUrl: `${base}/status-json.xsl`
     };
 
     const player = document.getElementById("player");
-    const topBar = document.getElementById("topBar");
     const audio = document.getElementById("audio");
     const cover = document.getElementById("cover");
     const badge = document.getElementById("badge");
     const statusEl = document.getElementById("status");
     const stationNameEl = document.getElementById("stationName");
+    const artistNameEl = document.getElementById("artistName");
     const nowPlayingEl = document.getElementById("nowPlaying");
     const playBtn = document.getElementById("play");
     const volume = document.getElementById("volume");
@@ -594,15 +613,13 @@
     let vinylAngle = 0;
     let lastVolume = 0.85;
 
-    stationNameEl.textContent = station.name;
+    stationNameEl.textContent = station.title;
+    artistNameEl.textContent = station.artist;
     cover.crossOrigin = "anonymous";
     cover.src = station.cover;
 
-    const isMobileOrTablet = /Android|iPad|iPhone|iPod/i.test(navigator.userAgent);
-    const supportsDesktopPiP = Boolean(document.pictureInPictureEnabled) && !isMobileOrTablet;
-
-    if (supportsDesktopPiP) {
-      topBar.classList.add("has-pip");
+    if (!document.pictureInPictureEnabled) {
+      pipBtn.style.display = "none";
     }
 
     function setStatus(text, liveState = false) {
@@ -617,8 +634,8 @@
       if (!("mediaSession" in navigator)) return;
       const absoluteCover = new URL(station.cover, window.location.href).href;
       navigator.mediaSession.metadata = new MediaMetadata({
-        title: nowPlayingEl.textContent || "Diffusion en direct",
-        artist: station.name,
+        title: station.title,
+        artist: station.artist,
         album: "Direct Live",
         artwork: [{ src: absoluteCover, sizes: "512x512", type: "image/png" }]
       });
@@ -640,7 +657,6 @@
             : data?.icestats?.source?.title);
         if (track) {
           nowPlayingEl.textContent = track;
-          updateMediaSession();
         }
       } catch {}
     }
@@ -656,10 +672,11 @@
       const sep = station.streamUrl.includes("?") ? "&" : "?";
       audio.src = `${station.streamUrl}${sep}_t=${Date.now()}`;
       setStatus("Connexion...", false);
-      nowPlayingEl.textContent = "Mise en mémoire tampon...";
+      nowPlayingEl.textContent = "Connexion au direct...";
       playBtn.textContent = "⏹ Arrêter";
       isPlaying = true;
-      if (supportsDesktopPiP) pipVideo.play().catch(() => {});
+      updateMediaSession();
+      pipVideo.play().catch(() => {});
       audio.play().catch(() => {
         setStatus("Erreur / Bloqué", false);
         nowPlayingEl.textContent = "Impossible de lire le flux";
@@ -684,11 +701,11 @@
 
     audio.addEventListener("playing", () => {
       setStatus("En direct", true);
-      if (nowPlayingEl.textContent === "Mise en mémoire tampon...") {
+      if (nowPlayingEl.textContent === "Connexion au direct...") {
         nowPlayingEl.textContent = "Diffusion audio en direct";
       }
     });
-    audio.addEventListener("waiting", () => setStatus("Mise en mémoire...", false));
+    audio.addEventListener("waiting", () => setStatus("En direct", true));
     audio.addEventListener("error", () => {
       if (isPlaying) {
         setStatus("Flux hors ligne", false);
@@ -696,6 +713,7 @@
       }
     });
 
+    // --- Gestion barre de volume ---
     function updateVolumeUI(val) {
       const v = Number(val);
       audio.volume = v;
@@ -737,118 +755,223 @@
 
     updateVolumeUI(volume.value);
 
-    if (supportsDesktopPiP) {
-      function drawPipFrame() {
-        const w = pipCanvas.width;
-        const h = pipCanvas.height;
+    // --- Mini-lecteur PiP ---
+    function drawPipFrame() {
+      const w = pipCanvas.width;
+      const h = pipCanvas.height;
 
-        const bg = ctx.createLinearGradient(0, 0, w, h);
-        bg.addColorStop(0, "#0b0f19");
-        bg.addColorStop(1, "#181d33");
-        ctx.fillStyle = bg;
-        ctx.fillRect(0, 0, w, h);
+      const bg = ctx.createLinearGradient(0, 0, w, h);
+      bg.addColorStop(0, "#0b0f19");
+      bg.addColorStop(1, "#181d33");
+      ctx.fillStyle = bg;
+      ctx.fillRect(0, 0, w, h);
 
-        if (isLive) {
-          ctx.save();
-          ctx.beginPath();
-          ctx.arc(w / 2, 155, 102, 0, Math.PI * 2);
-          ctx.fillStyle = "rgba(99, 102, 241, 0.25)";
-          ctx.fill();
-          ctx.restore();
-        }
-
-        ctx.save();
-        ctx.translate(w / 2, 155);
-        if (isLive) vinylAngle += 0.025;
-        ctx.rotate(vinylAngle);
-
-        ctx.beginPath();
-        ctx.arc(0, 0, 92, 0, Math.PI * 2);
-        ctx.fillStyle = "#11141f";
-        ctx.fill();
-        ctx.lineWidth = 2;
-        ctx.strokeStyle = "rgba(255,255,255,0.12)";
-        ctx.stroke();
-
-        for (const r of [52, 65, 78]) {
-          ctx.beginPath();
-          ctx.arc(0, 0, r, 0, Math.PI * 2);
-          ctx.strokeStyle = "rgba(255,255,255,0.06)";
-          ctx.lineWidth = 1;
-          ctx.stroke();
-        }
-
+      if (isLive) {
         ctx.save();
         ctx.beginPath();
-        ctx.arc(0, 0, 38, 0, Math.PI * 2);
-        ctx.clip();
-        if (cover.complete && cover.naturalWidth > 0) {
-          ctx.drawImage(cover, -38, -38, 76, 76);
-        } else {
-          ctx.fillStyle = "#6366f1";
-          ctx.fillRect(-38, -38, 76, 76);
-        }
-        ctx.restore();
-
-        ctx.beginPath();
-        ctx.arc(0, 0, 6, 0, Math.PI * 2);
-        ctx.fillStyle = "#090b10";
+        ctx.arc(w / 2, 155, 102, 0, Math.PI * 2);
+        ctx.fillStyle = "rgba(99, 102, 241, 0.25)";
         ctx.fill();
         ctx.restore();
-
-        ctx.fillStyle = isLive ? "#ef4444" : "#64748b";
-        ctx.beginPath();
-        ctx.arc(w / 2 - 42, 32, 5, 0, Math.PI * 2);
-        ctx.fill();
-
-        ctx.fillStyle = isLive ? "#fecaca" : "#94a3b8";
-        ctx.font = "bold 13px system-ui, sans-serif";
-        ctx.textAlign = "left";
-        ctx.fillText(isLive ? "EN DIRECT" : "EN PAUSE", w / 2 - 30, 37);
-
-        ctx.textAlign = "center";
-        ctx.fillStyle = "#f8fafc";
-        ctx.font = "bold 20px system-ui, sans-serif";
-        ctx.fillText(station.name, w / 2, 288);
-
-        ctx.fillStyle = "#94a3b8";
-        ctx.font = "14px system-ui, sans-serif";
-        const subtitle = nowPlayingEl.textContent.slice(0, 38);
-        ctx.fillText(subtitle, w / 2, 316);
-
-        requestAnimationFrame(drawPipFrame);
       }
 
-      drawPipFrame();
-      pipVideo.srcObject = pipCanvas.captureStream(30);
+      ctx.save();
+      ctx.translate(w / 2, 155);
+      if (isLive) vinylAngle += 0.025;
+      ctx.rotate(vinylAngle);
 
-      pipBtn.addEventListener("click", async () => {
-        try {
-          if (document.pictureInPictureElement) {
-            await document.exitPictureInPicture();
-          } else {
-            await pipVideo.play();
-            await pipVideo.requestPictureInPicture();
-          }
-        } catch {}
-      });
+      ctx.beginPath();
+      ctx.arc(0, 0, 92, 0, Math.PI * 2);
+      ctx.fillStyle = "#11141f";
+      ctx.fill();
+      ctx.lineWidth = 2;
+      ctx.strokeStyle = "rgba(255,255,255,0.12)";
+      ctx.stroke();
 
-      pipVideo.addEventListener("enterpictureinpicture", () => {
-        pipBtn.classList.add("active");
-        pipBtn.textContent = "⧉ PiP actif";
-      });
+      for (const r of [52, 65, 78]) {
+        ctx.beginPath();
+        ctx.arc(0, 0, r, 0, Math.PI * 2);
+        ctx.strokeStyle = "rgba(255,255,255,0.06)";
+        ctx.lineWidth = 1;
+        ctx.stroke();
+      }
 
-      pipVideo.addEventListener("leavepictureinpicture", () => {
-        pipBtn.classList.remove("active");
-        pipBtn.textContent = "⧉ Mini-lecteur";
-      });
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(0, 0, 38, 0, Math.PI * 2);
+      ctx.clip();
+      if (cover.complete && cover.naturalWidth > 0) {
+        ctx.drawImage(cover, -38, -38, 76, 76);
+      } else {
+        ctx.fillStyle = "#6366f1";
+        ctx.fillRect(-38, -38, 76, 76);
+      }
+      ctx.restore();
 
-      document.addEventListener("visibilitychange", () => {
-        if (document.hidden && isPlaying && !document.pictureInPictureElement) {
-          pipVideo.play().then(() => pipVideo.requestPictureInPicture()).catch(() => {});
-        }
-      });
+      ctx.beginPath();
+      ctx.arc(0, 0, 6, 0, Math.PI * 2);
+      ctx.fillStyle = "#090b10";
+      ctx.fill();
+      ctx.restore();
+
+      ctx.fillStyle = isLive ? "#ef4444" : "#64748b";
+      ctx.beginPath();
+      ctx.arc(w / 2 - 42, 32, 5, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = isLive ? "#fecaca" : "#94a3b8";
+      ctx.font = "bold 13px system-ui, sans-serif";
+      ctx.textAlign = "left";
+      ctx.fillText(isLive ? "EN DIRECT" : "EN PAUSE", w / 2 - 30, 37);
+
+      ctx.textAlign = "center";
+      ctx.fillStyle = "#f8fafc";
+      ctx.font = "bold 20px system-ui, sans-serif";
+      ctx.fillText(station.title, w / 2, 288);
+
+      ctx.fillStyle = "#a5b4fc";
+      ctx.font = "14px system-ui, sans-serif";
+      ctx.fillText(station.artist, w / 2, 314);
+
+      requestAnimationFrame(drawPipFrame);
     }
+
+    drawPipFrame();
+    pipVideo.srcObject = pipCanvas.captureStream(30);
+
+    async function togglePiP() {
+      try {
+        if (document.pictureInPictureElement) {
+          await document.exitPictureInPicture();
+        } else {
+          await pipVideo.play();
+          await pipVideo.requestPictureInPicture();
+        }
+      } catch (err) {
+        console.warn("PiP indisponible :", err);
+      }
+    }
+
+    pipBtn.addEventListener("click", togglePiP);
+
+    pipVideo.addEventListener("enterpictureinpicture", () => {
+      pipBtn.classList.add("active");
+      pipBtn.textContent = "⧉ PiP actif";
+    });
+
+    pipVideo.addEventListener("leavepictureinpicture", () => {
+      pipBtn.classList.remove("active");
+      pipBtn.textContent = "⧉ Mini-lecteur";
+    });
+
+    document.addEventListener("visibilitychange", () => {
+      if (document.hidden && isPlaying && !document.pictureInPictureElement) {
+        pipVideo.play().then(() => pipVideo.requestPictureInPicture()).catch(() => {});
+      }
+    });
+
+    // --- Neige tombante + neige qui suit le doigt / la souris ---
+    const snowCanvas = document.getElementById("snowCanvas");
+    const sCtx = snowCanvas.getContext("2d");
+    let flakes = [];
+    let touchFlakes = [];
+
+    function resizeSnow() {
+      snowCanvas.width = window.innerWidth;
+      snowCanvas.height = window.innerHeight;
+    }
+
+    function initSnow() {
+      resizeSnow();
+      const count = Math.min(75, Math.floor((window.innerWidth * window.innerHeight) / 14000));
+      flakes = Array.from({ length: count }, () => ({
+        x: Math.random() * snowCanvas.width,
+        y: Math.random() * snowCanvas.height,
+        r: Math.random() * 2.4 + 0.8,
+        speedY: Math.random() * 0.7 + 0.35,
+        drift: Math.random() * Math.PI * 2,
+        opacity: Math.random() * 0.55 + 0.2
+      }));
+    }
+
+    function spawnTouchSnow(x, y, amount = 3) {
+      for (let i = 0; i < amount; i++) {
+        touchFlakes.push({
+          x: x + (Math.random() * 18 - 9),
+          y: y + (Math.random() * 18 - 9),
+          r: Math.random() * 3.2 + 1.4,
+          vx: Math.random() * 1.6 - 0.8,
+          vy: Math.random() * 1.4 + 0.5,
+          life: 1,
+          decay: Math.random() * 0.018 + 0.012
+        });
+      }
+      if (touchFlakes.length > 220) {
+        touchFlakes.splice(0, touchFlakes.length - 220);
+      }
+    }
+
+    window.addEventListener("pointermove", (e) => {
+      spawnTouchSnow(e.clientX, e.clientY, 2);
+    }, { passive: true });
+
+    window.addEventListener("pointerdown", (e) => {
+      spawnTouchSnow(e.clientX, e.clientY, 7);
+    }, { passive: true });
+
+    window.addEventListener("touchmove", (e) => {
+      for (const t of e.touches) {
+        spawnTouchSnow(t.clientX, t.clientY, 2);
+      }
+    }, { passive: true });
+
+    function animateSnow() {
+      sCtx.clearRect(0, 0, snowCanvas.width, snowCanvas.height);
+
+      // Neige ambiante
+      for (const f of flakes) {
+        f.y += f.speedY;
+        f.drift += 0.012;
+        f.x += Math.sin(f.drift) * 0.35;
+
+        if (f.y > snowCanvas.height + 5) {
+          f.y = -5;
+          f.x = Math.random() * snowCanvas.width;
+        }
+        if (f.x > snowCanvas.width + 5) f.x = -5;
+        if (f.x < -5) f.x = snowCanvas.width + 5;
+
+        sCtx.beginPath();
+        sCtx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
+        sCtx.fillStyle = `rgba(226, 240, 255, ${f.opacity})`;
+        sCtx.fill();
+      }
+
+      // Flocons générés par le doigt / la souris
+      for (let i = touchFlakes.length - 1; i >= 0; i--) {
+        const tf = touchFlakes[i];
+        tf.x += tf.vx;
+        tf.y += tf.vy;
+        tf.vy += 0.02;
+        tf.life -= tf.decay;
+
+        if (tf.life <= 0) {
+          touchFlakes.splice(i, 1);
+          continue;
+        }
+
+        sCtx.beginPath();
+        sCtx.arc(tf.x, tf.y, tf.r * tf.life, 0, Math.PI * 2);
+        sCtx.fillStyle = `rgba(189, 216, 249, ${tf.life * 0.9})`;
+        sCtx.fill();
+      }
+
+      requestAnimationFrame(animateSnow);
+    }
+
+    window.addEventListener("resize", initSnow);
+    initSnow();
+    animateSnow();
   </script>
 </body>
 </html>
