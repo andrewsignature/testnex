@@ -33,6 +33,7 @@
       padding: 16px;
     }
 
+    /* --- Disposition mobile par défaut (verticale) --- */
     .player {
       width: min(390px, 100%);
       background: var(--card);
@@ -40,18 +41,26 @@
       -webkit-backdrop-filter: blur(18px);
       border: 1px solid var(--border);
       border-radius: 28px;
-      padding: 24px 24px 24px;
+      padding: 24px;
       box-shadow:
         0 25px 60px rgba(0, 0, 0, 0.55),
         inset 0 1px 0 rgba(255, 255, 255, 0.12);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
       text-align: center;
     }
 
     .top-bar {
+      width: 100%;
       display: flex;
-      justify-content: space-between;
+      justify-content: center;
       align-items: center;
       gap: 8px;
+    }
+
+    .top-bar.has-pip {
+      justify-content: space-between;
     }
 
     .status-bar {
@@ -95,6 +104,7 @@
     }
 
     .pip-btn {
+      display: none;
       border: 1px solid var(--border);
       border-radius: 999px;
       background: rgba(255, 255, 255, 0.06);
@@ -104,6 +114,10 @@
       font-weight: 600;
       cursor: pointer;
       transition: background 0.2s ease, transform 0.15s ease;
+    }
+
+    .top-bar.has-pip .pip-btn {
+      display: inline-block;
     }
 
     .pip-btn:hover { background: rgba(255, 255, 255, 0.14); }
@@ -120,6 +134,7 @@
       margin: 22px auto 18px;
       display: grid;
       place-items: center;
+      flex-shrink: 0;
     }
 
     .vinyl-glow {
@@ -203,18 +218,27 @@
       box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.9);
     }
 
+    .details {
+      width: 100%;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
     .title {
-      font-size: 1.3rem;
+      font-size: 1.35rem;
       font-weight: 700;
       margin: 0;
       letter-spacing: -0.01em;
     }
 
     .now-playing {
-      font-size: 0.9rem;
+      font-size: 0.92rem;
       color: var(--muted);
       margin: 6px 0 0;
       min-height: 1.3em;
+      max-width: 100%;
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
@@ -253,6 +277,7 @@
     }
 
     .controls {
+      width: 100%;
       margin-top: 20px;
       display: flex;
       flex-direction: column;
@@ -271,6 +296,7 @@
       cursor: pointer;
       box-shadow: 0 10px 25px var(--accent-glow);
       transition: transform 0.15s ease, box-shadow 0.2s ease;
+      white-space: nowrap;
     }
 
     button.play:hover {
@@ -280,26 +306,199 @@
 
     button.play:active { transform: scale(0.97); }
 
+    /* Barre de volume */
     .volume {
       width: 100%;
       display: flex;
       align-items: center;
-      gap: 10px;
-      color: var(--muted);
-      font-size: 0.82rem;
-      padding: 8px 14px;
-      border-radius: 14px;
+      gap: 12px;
+      padding: 10px 14px;
+      border-radius: 16px;
       background: rgba(255, 255, 255, 0.04);
       border: 1px solid var(--border);
+      transition: border-color 0.2s ease, background 0.2s ease;
+    }
+
+    .volume:hover {
+      background: rgba(255, 255, 255, 0.06);
+      border-color: rgba(255, 255, 255, 0.18);
+    }
+
+    .mute-btn {
+      border: 0;
+      background: transparent;
+      color: var(--text);
+      padding: 4px;
+      display: grid;
+      place-items: center;
+      cursor: pointer;
+      border-radius: 8px;
+      opacity: 0.85;
+      transition: opacity 0.2s ease, transform 0.15s ease;
+    }
+
+    .mute-btn:hover {
+      opacity: 1;
+      transform: scale(1.08);
+    }
+
+    .vol-pct {
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: var(--muted);
+      min-width: 34px;
+      text-align: right;
+      font-variant-numeric: tabular-nums;
     }
 
     input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
       flex: 1;
-      accent-color: #818cf8;
+      height: 6px;
+      border-radius: 999px;
+      background: linear-gradient(
+        to right,
+        #818cf8 0%,
+        #c084fc var(--vol, 85%),
+        rgba(255, 255, 255, 0.12) var(--vol, 85%),
+        rgba(255, 255, 255, 0.12) 100%
+      );
+      outline: none;
       cursor: pointer;
     }
 
-    /* Éléments techniques invisibles pour le PiP */
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background: #ffffff;
+      border: 2px solid #818cf8;
+      box-shadow: 0 0 12px rgba(129, 140, 248, 0.75);
+      cursor: pointer;
+      transition: transform 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    input[type="range"]::-webkit-slider-thumb:hover {
+      transform: scale(1.18);
+      box-shadow: 0 0 16px rgba(192, 132, 252, 0.95);
+    }
+
+    input[type="range"]::-moz-range-thumb {
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background: #ffffff;
+      border: 2px solid #818cf8;
+      box-shadow: 0 0 12px rgba(129, 140, 248, 0.75);
+      cursor: pointer;
+    }
+
+    /* --- Interface LARGE pour Tablette et Ordinateur (>= 700px) --- */
+    @media (min-width: 700px) {
+      .player {
+        width: min(760px, 94vw);
+        display: grid;
+        grid-template-columns: 260px 1fr;
+        grid-template-rows: auto 1fr;
+        column-gap: 36px;
+        row-gap: 12px;
+        padding: 32px 38px;
+        border-radius: 32px;
+        text-align: left;
+        align-items: center;
+      }
+
+      .top-bar {
+        grid-column: 2;
+        grid-row: 1;
+        justify-content: flex-start;
+      }
+
+      .top-bar.has-pip {
+        justify-content: space-between;
+      }
+
+      .vinyl-stage {
+        grid-column: 1;
+        grid-row: 1 / span 2;
+        width: 250px;
+        height: 250px;
+        margin: 0;
+      }
+
+      .vinyl {
+        width: 240px;
+        height: 240px;
+        background:
+          radial-gradient(circle at center,
+            transparent 0 44px,
+            rgba(255,255,255,0.06) 45px,
+            transparent 46px,
+            transparent 60px,
+            rgba(255,255,255,0.05) 61px,
+            transparent 62px,
+            transparent 76px,
+            rgba(255,255,255,0.06) 77px,
+            transparent 78px,
+            transparent 94px,
+            rgba(255,255,255,0.05) 95px,
+            transparent 96px,
+            transparent 110px,
+            rgba(255,255,255,0.07) 111px,
+            transparent 112px
+          ),
+          conic-gradient(
+            from 35deg,
+            #11131a 0deg,
+            #262b3d 45deg,
+            #0e1017 95deg,
+            #1f2436 180deg,
+            #0e1017 265deg,
+            #262b3d 315deg,
+            #11131a 360deg
+          );
+      }
+
+      .label {
+        width: 92px;
+        height: 92px;
+      }
+
+      .details {
+        grid-column: 2;
+        grid-row: 2;
+        align-items: flex-start;
+      }
+
+      .title {
+        font-size: 1.85rem;
+      }
+
+      .now-playing {
+        font-size: 1rem;
+        margin-top: 8px;
+      }
+
+      .eq {
+        margin-top: 14px;
+      }
+
+      .controls {
+        margin-top: 24px;
+        flex-direction: row;
+        align-items: center;
+        gap: 16px;
+      }
+
+      .volume {
+        flex: 1;
+        min-width: 180px;
+      }
+    }
+
     .hidden-pip {
       position: fixed;
       width: 1px;
@@ -311,7 +510,7 @@
 </head>
 <body>
   <div id="player" class="player">
-    <div class="top-bar">
+    <div id="topBar" class="top-bar">
       <div id="badge" class="status-bar">
         <span class="dot"></span>
         <span id="status">Prêt</span>
@@ -329,25 +528,33 @@
       </div>
     </div>
 
-    <h1 id="stationName" class="title">Noël avec Andrew</h1>
-    <p id="nowPlaying" class="now-playing">Clique sur Play pour écouter</p>
+    <div class="details">
+      <h1 id="stationName" class="title">Noël avec Andrew</h1>
+      <p id="nowPlaying" class="now-playing">Clique sur Play pour écouter</p>
 
-    <div class="eq" aria-hidden="true">
-      <span></span><span></span><span></span><span></span><span></span>
-    </div>
+      <div class="eq" aria-hidden="true">
+        <span></span><span></span><span></span><span></span><span></span>
+      </div>
 
-    <div class="controls">
-      <button id="play" class="play" type="button">▶ Écouter le direct</button>
-      <div class="volume">
-        <span>🔊</span>
-        <input id="volume" type="range" min="0" max="1" step="0.01" value="0.85" />
+      <div class="controls">
+        <button id="play" class="play" type="button">▶ Écouter le direct</button>
+        <div class="volume">
+          <button id="muteBtn" class="mute-btn" type="button" aria-label="Couper le son">
+            <svg id="volIcon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+              <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+              <path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>
+            </svg>
+          </button>
+          <input id="volume" type="range" min="0" max="1" step="0.01" value="0.85" />
+          <span id="volPct" class="vol-pct">85%</span>
+        </div>
       </div>
     </div>
 
     <audio id="audio" preload="none"></audio>
   </div>
 
-  <!-- Canvas et vidéo cachés pour générer la fenêtre Picture-in-Picture -->
   <canvas id="pipCanvas" width="360" height="360" class="hidden-pip"></canvas>
   <video id="pipVideo" muted playsinline class="hidden-pip"></video>
 
@@ -359,12 +566,12 @@
     const station = {
       name: "Noël avec Andrew",
       streamUrl: `${base}/stream%0A`,
-      // Tu peux remplacer ce lien par ton logo de Noël hébergé sur GitHub (ex: "./logo-noel.png")
       cover: "./noelsigne.png",
       metadataUrl: `${base}/status-json.xsl`
     };
 
     const player = document.getElementById("player");
+    const topBar = document.getElementById("topBar");
     const audio = document.getElementById("audio");
     const cover = document.getElementById("cover");
     const badge = document.getElementById("badge");
@@ -373,6 +580,9 @@
     const nowPlayingEl = document.getElementById("nowPlaying");
     const playBtn = document.getElementById("play");
     const volume = document.getElementById("volume");
+    const muteBtn = document.getElementById("muteBtn");
+    const volIcon = document.getElementById("volIcon");
+    const volPct = document.getElementById("volPct");
     const pipBtn = document.getElementById("pipBtn");
     const pipCanvas = document.getElementById("pipCanvas");
     const pipVideo = document.getElementById("pipVideo");
@@ -382,13 +592,17 @@
     let isLive = false;
     let metaTimer = null;
     let vinylAngle = 0;
+    let lastVolume = 0.85;
 
     stationNameEl.textContent = station.name;
     cover.crossOrigin = "anonymous";
     cover.src = station.cover;
 
-    if (!document.pictureInPictureEnabled) {
-      pipBtn.style.display = "none";
+    const isMobileOrTablet = /Android|iPad|iPhone|iPod/i.test(navigator.userAgent);
+    const supportsDesktopPiP = Boolean(document.pictureInPictureEnabled) && !isMobileOrTablet;
+
+    if (supportsDesktopPiP) {
+      topBar.classList.add("has-pip");
     }
 
     function setStatus(text, liveState = false) {
@@ -401,11 +615,12 @@
 
     function updateMediaSession() {
       if (!("mediaSession" in navigator)) return;
+      const absoluteCover = new URL(station.cover, window.location.href).href;
       navigator.mediaSession.metadata = new MediaMetadata({
         title: nowPlayingEl.textContent || "Diffusion en direct",
         artist: station.name,
         album: "Direct Live",
-        artwork: [{ src: station.cover, sizes: "512x512", type: "image/png" }]
+        artwork: [{ src: absoluteCover, sizes: "512x512", type: "image/png" }]
       });
       navigator.mediaSession.playbackState = isPlaying ? "playing" : "paused";
       navigator.mediaSession.setActionHandler("play", () => startStream());
@@ -444,7 +659,7 @@
       nowPlayingEl.textContent = "Mise en mémoire tampon...";
       playBtn.textContent = "⏹ Arrêter";
       isPlaying = true;
-      pipVideo.play().catch(() => {});
+      if (supportsDesktopPiP) pipVideo.play().catch(() => {});
       audio.play().catch(() => {
         setStatus("Erreur / Bloqué", false);
         nowPlayingEl.textContent = "Impossible de lire le flux";
@@ -481,134 +696,159 @@
       }
     });
 
-    volume.addEventListener("input", () => (audio.volume = volume.value));
-    audio.volume = volume.value;
+    function updateVolumeUI(val) {
+      const v = Number(val);
+      audio.volume = v;
+      const pct = Math.round(v * 100);
+      volume.style.setProperty("--vol", `${pct}%`);
+      volPct.textContent = `${pct}%`;
 
-    // --- Dessin animé du mini-lecteur PiP ---
-    function drawPipFrame() {
-      const w = pipCanvas.width;
-      const h = pipCanvas.height;
+      if (v === 0) {
+        volIcon.innerHTML = `
+          <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+          <line x1="23" y1="9" x2="17" y2="15"></line>
+          <line x1="17" y1="9" x2="23" y2="15"></line>`;
+      } else if (v < 0.5) {
+        volIcon.innerHTML = `
+          <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+          <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>`;
+      } else {
+        volIcon.innerHTML = `
+          <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+          <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+          <path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>`;
+      }
+    }
 
-      // Fond dégradé
-      const bg = ctx.createLinearGradient(0, 0, w, h);
-      bg.addColorStop(0, "#0b0f19");
-      bg.addColorStop(1, "#181d33");
-      ctx.fillStyle = bg;
-      ctx.fillRect(0, 0, w, h);
+    volume.addEventListener("input", () => {
+      if (Number(volume.value) > 0) lastVolume = Number(volume.value);
+      updateVolumeUI(volume.value);
+    });
 
-      // Halo lumineux
-      if (isLive) {
+    muteBtn.addEventListener("click", () => {
+      if (audio.volume > 0) {
+        lastVolume = audio.volume;
+        volume.value = 0;
+      } else {
+        volume.value = lastVolume || 0.85;
+      }
+      updateVolumeUI(volume.value);
+    });
+
+    updateVolumeUI(volume.value);
+
+    if (supportsDesktopPiP) {
+      function drawPipFrame() {
+        const w = pipCanvas.width;
+        const h = pipCanvas.height;
+
+        const bg = ctx.createLinearGradient(0, 0, w, h);
+        bg.addColorStop(0, "#0b0f19");
+        bg.addColorStop(1, "#181d33");
+        ctx.fillStyle = bg;
+        ctx.fillRect(0, 0, w, h);
+
+        if (isLive) {
+          ctx.save();
+          ctx.beginPath();
+          ctx.arc(w / 2, 155, 102, 0, Math.PI * 2);
+          ctx.fillStyle = "rgba(99, 102, 241, 0.25)";
+          ctx.fill();
+          ctx.restore();
+        }
+
+        ctx.save();
+        ctx.translate(w / 2, 155);
+        if (isLive) vinylAngle += 0.025;
+        ctx.rotate(vinylAngle);
+
+        ctx.beginPath();
+        ctx.arc(0, 0, 92, 0, Math.PI * 2);
+        ctx.fillStyle = "#11141f";
+        ctx.fill();
+        ctx.lineWidth = 2;
+        ctx.strokeStyle = "rgba(255,255,255,0.12)";
+        ctx.stroke();
+
+        for (const r of [52, 65, 78]) {
+          ctx.beginPath();
+          ctx.arc(0, 0, r, 0, Math.PI * 2);
+          ctx.strokeStyle = "rgba(255,255,255,0.06)";
+          ctx.lineWidth = 1;
+          ctx.stroke();
+        }
+
         ctx.save();
         ctx.beginPath();
-        ctx.arc(w / 2, 155, 102, 0, Math.PI * 2);
-        ctx.fillStyle = "rgba(99, 102, 241, 0.25)";
+        ctx.arc(0, 0, 38, 0, Math.PI * 2);
+        ctx.clip();
+        if (cover.complete && cover.naturalWidth > 0) {
+          ctx.drawImage(cover, -38, -38, 76, 76);
+        } else {
+          ctx.fillStyle = "#6366f1";
+          ctx.fillRect(-38, -38, 76, 76);
+        }
+        ctx.restore();
+
+        ctx.beginPath();
+        ctx.arc(0, 0, 6, 0, Math.PI * 2);
+        ctx.fillStyle = "#090b10";
         ctx.fill();
         ctx.restore();
-      }
 
-      // Disque vinyle
-      ctx.save();
-      ctx.translate(w / 2, 155);
-      if (isLive) vinylAngle += 0.025;
-      ctx.rotate(vinylAngle);
-
-      // Corps du disque
-      ctx.beginPath();
-      ctx.arc(0, 0, 92, 0, Math.PI * 2);
-      ctx.fillStyle = "#11141f";
-      ctx.fill();
-      ctx.lineWidth = 2;
-      ctx.strokeStyle = "rgba(255,255,255,0.12)";
-      ctx.stroke();
-
-      // Sillons
-      for (const r of [52, 65, 78]) {
+        ctx.fillStyle = isLive ? "#ef4444" : "#64748b";
         ctx.beginPath();
-        ctx.arc(0, 0, r, 0, Math.PI * 2);
-        ctx.strokeStyle = "rgba(255,255,255,0.06)";
-        ctx.lineWidth = 1;
-        ctx.stroke();
+        ctx.arc(w / 2 - 42, 32, 5, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = isLive ? "#fecaca" : "#94a3b8";
+        ctx.font = "bold 13px system-ui, sans-serif";
+        ctx.textAlign = "left";
+        ctx.fillText(isLive ? "EN DIRECT" : "EN PAUSE", w / 2 - 30, 37);
+
+        ctx.textAlign = "center";
+        ctx.fillStyle = "#f8fafc";
+        ctx.font = "bold 20px system-ui, sans-serif";
+        ctx.fillText(station.name, w / 2, 288);
+
+        ctx.fillStyle = "#94a3b8";
+        ctx.font = "14px system-ui, sans-serif";
+        const subtitle = nowPlayingEl.textContent.slice(0, 38);
+        ctx.fillText(subtitle, w / 2, 316);
+
+        requestAnimationFrame(drawPipFrame);
       }
 
-      // Étiquette centrale
-      ctx.save();
-      ctx.beginPath();
-      ctx.arc(0, 0, 38, 0, Math.PI * 2);
-      ctx.clip();
-      if (cover.complete && cover.naturalWidth > 0) {
-        ctx.drawImage(cover, -38, -38, 76, 76);
-      } else {
-        ctx.fillStyle = "#6366f1";
-        ctx.fillRect(-38, -38, 76, 76);
-      }
-      ctx.restore();
+      drawPipFrame();
+      pipVideo.srcObject = pipCanvas.captureStream(30);
 
-      // Trou central
-      ctx.beginPath();
-      ctx.arc(0, 0, 6, 0, Math.PI * 2);
-      ctx.fillStyle = "#090b10";
-      ctx.fill();
-      ctx.restore();
+      pipBtn.addEventListener("click", async () => {
+        try {
+          if (document.pictureInPictureElement) {
+            await document.exitPictureInPicture();
+          } else {
+            await pipVideo.play();
+            await pipVideo.requestPictureInPicture();
+          }
+        } catch {}
+      });
 
-      // Badge statut en haut
-      ctx.fillStyle = isLive ? "#ef4444" : "#64748b";
-      ctx.beginPath();
-      ctx.arc(w / 2 - 42, 32, 5, 0, Math.PI * 2);
-      ctx.fill();
+      pipVideo.addEventListener("enterpictureinpicture", () => {
+        pipBtn.classList.add("active");
+        pipBtn.textContent = "⧉ PiP actif";
+      });
 
-      ctx.fillStyle = isLive ? "#fecaca" : "#94a3b8";
-      ctx.font = "bold 13px system-ui, sans-serif";
-      ctx.textAlign = "left";
-      ctx.fillText(isLive ? "EN DIRECT" : "EN PAUSE", w / 2 - 30, 37);
+      pipVideo.addEventListener("leavepictureinpicture", () => {
+        pipBtn.classList.remove("active");
+        pipBtn.textContent = "⧉ Mini-lecteur";
+      });
 
-      // Titre de la station & piste en cours
-      ctx.textAlign = "center";
-      ctx.fillStyle = "#f8fafc";
-      ctx.font = "bold 20px system-ui, sans-serif";
-      ctx.fillText(station.name, w / 2, 288);
-
-      ctx.fillStyle = "#94a3b8";
-      ctx.font = "14px system-ui, sans-serif";
-      const subtitle = nowPlayingEl.textContent.slice(0, 38);
-      ctx.fillText(subtitle, w / 2, 316);
-
-      requestAnimationFrame(drawPipFrame);
-    }
-
-    drawPipFrame();
-    pipVideo.srcObject = pipCanvas.captureStream(30);
-
-    async function togglePiP() {
-      try {
-        if (document.pictureInPictureElement) {
-          await document.exitPictureInPicture();
-        } else {
-          await pipVideo.play();
-          await pipVideo.requestPictureInPicture();
+      document.addEventListener("visibilitychange", () => {
+        if (document.hidden && isPlaying && !document.pictureInPictureElement) {
+          pipVideo.play().then(() => pipVideo.requestPictureInPicture()).catch(() => {});
         }
-      } catch (err) {
-        console.warn("PiP indisponible :", err);
-      }
+      });
     }
-
-    pipBtn.addEventListener("click", togglePiP);
-
-    pipVideo.addEventListener("enterpictureinpicture", () => {
-      pipBtn.classList.add("active");
-      pipBtn.textContent = "⧉ PiP actif";
-    });
-
-    pipVideo.addEventListener("leavepictureinpicture", () => {
-      pipBtn.classList.remove("active");
-      pipBtn.textContent = "⧉ Mini-lecteur";
-    });
-
-    // Bascule automatique en PiP au changement d'onglet si le navigateur le permet
-    document.addEventListener("visibilitychange", () => {
-      if (document.hidden && isPlaying && !document.pictureInPictureElement) {
-        pipVideo.play().then(() => pipVideo.requestPictureInPicture()).catch(() => {});
-      }
-    });
   </script>
 </body>
 </html>
