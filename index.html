@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Live Stream Player</title>
+  <style>
+    :root {
+      --bg: #0f1117;
+      --card: #181b24;
+      --text: #f3f4f6;
+      --muted: #9ca3af;
+      --accent: #6366f1;
+      --live: #ef4444;
+      --border: rgba(255, 255, 255, 0.08);
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: grid;
+      place-items: center;
+      background: var(--bg);
+      color: var(--text);
+      font-family: system-ui, -apple-system, sans-serif;
+    }
+    .player {
+      width: min(380px, 92vw);
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 20px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45);
+    }
+    .top {
+      display: flex;
+      gap: 14px;
+      align-items: center;
+    }
+    .cover {
+      width: 76px;
+      height: 76px;
+      border-radius: 12px;
+      object-fit: cover;
+      background: #232836;
+      flex-shrink: 0;
+    }
+    .meta { min-width: 0; flex: 1; }
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.72rem;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--muted);
+    }
+    .badge.live { color: #fca5a5; }
+    .badge.live .dot { background: var(--live); box-shadow: 0 0 8px var(--live); }
+    .title {
+      font-size: 1.05rem;
+      font-weight: 700;
+      margin: 0;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .now-playing {
+      font-size: 0.85rem;
+      color: var(--muted);
+      margin: 4px 0 0;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .controls {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-top: 18px;
+    }
+    button.play {
+      border: 0;
+      border-radius: 999px;
+      background: var(--accent);
+      color: var(--text);
+      padding: 10px 20px;
+      font-size: 0.95rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .volume {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex: 1;
+      color: var(--muted);
+      font-size: 0.8rem;
+    }
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--accent);
+      cursor: pointer;
+    }
+    .stations {
+      list-style: none;
+      padding: 0;
+      margin: 18px 0 0;
+      border-top: 1px solid var(--border);
+    }
+    .stations li {
+      display: flex;
+      justify-content: space-between;
+      padding: 10px 4px;
+      border-bottom: 1px solid var(--border);
+      font-size: 0.88rem;
+      cursor: pointer;
+      color: var(--muted);
+    }
+    .stations li.active { color: var(--text); font-weight: 600; }
+  </style>
+</head>
+<body>
+  <div class="player">
+    <div class="top">
+      <img id="cover" class="cover" src="" alt="Station logo" />
+      <div class="meta">
+        <div id="badge" class="badge"><span class="dot"></span><span id="status">Prêt</span></div>
+        <h1 id="stationName" class="title">Ma Radio Live</h1>
+        <p id="nowPlaying" class="now-playing">Clique sur Play pour écouter</p>
+      </div>
+    </div>
+
+    <div class="controls">
+      <button id="play" class="play" type="button">Play</button>
+      <div class="volume">
+        <span>Vol</span>
+        <input id="volume" type="range" min="0" max="1" step="0.01" value="0.85" />
+      </div>
+    </div>
+
+    <ul id="stationList" class="stations"></ul>
+    <audio id="audio" preload="none"></audio>
+  </div>
+
+  <script>
+    const stations = [
+      {
+        name: "Ma Radio Live",
+        streamUrl: "https://trycloudflare.com",
+        cover: "https://placehold.co",
+        metadataUrl: "https://trycloudflare.com"
+      }
+    ];
+
+    const audio = document.getElementById("audio");
+    const cover = document.getElementById("cover");
+    const badge = document.getElementById("badge");
+    const statusEl = document.getElementById("status");
+    const stationNameEl = document.getElementById("stationName");
+    const nowPlayingEl = document.getElementById("nowPlaying");
+    const playBtn = document.getElementById("play");
+    const volume = document.getElementById("volume");
+    const stationList = document.getElementById("stationList");
+
+    let currentIdx = 0;
+    let isPlaying = false;
+    let metaTimer = null;
+
+    function setStatus(text, isLive = false) {
+      statusEl.textContent = text;
+      badge.classList.toggle("live", isLive);
+    }
+
+    function renderStations() {
+      stationList.innerHTML = "";
+      stations.forEach((s, i) => {
+        const li = document.createElement("li");
+        li.textContent = s.name;
+        li.classList.toggle("active", i === currentIdx);
+        li.addEventListener("click", () => selectStation(i, true));
+        stationList.appendChild(li);
+      });
+    }
+
+    async function fetchMetadata(url) {
+      if (!url) return;
+      try {
+        const res = await fetch(url);
+        const data = await res.json();
+        const track =
+          data?.now_playing?.song?.text ||
+          (Array.isArray(data?.icestats?.source)
+            ? data.icestats.source[0]?.title
+            : data?.icestats?.source?.title);
+        if (track) nowPlayingEl.textContent = track;
+      } catch {}
+    }
+
+    function startMetadataPolling(url) {
+      clearInterval(metaTimer);
+      if (!url) return;
+      fetchMetadata(url);
+      metaTimer = setInterval(() => fetchMetadata(url), 15000);
+    }
+
+    function selectStation(i, autoplay = false) {
+      currentIdx = i;
+      const s = stations[i];
+      stopStream();
+      stationNameEl.textContent = s.name;
+      cover.src = s.cover;
+      nowPlayingEl.textContent = autoplay ? "Connexion..." : "Clique sur Play pour écouter";
+      renderStations();
+      if (autoplay) startStream();
+    }
+
+    function startStream() {
+      const s = stations[currentIdx];
+      const sep = s.streamUrl.includes("?") ? "&" : "?";
+      audio.src = `${s.streamUrl}${sep}_t=${Date.now()}`;
+      setStatus("Mise en mémoire...");
+      playBtn.textContent = "Stop";
+      isPlaying = true;
+      audio.play().catch(() => {
+        setStatus("Erreur / Bloqué");
+        playBtn.textContent = "Play";
+        isPlaying = false;
+      });
+      startMetadataPolling(s.metadataUrl);
+    }
+
+    function stopStream() {
+      clearInterval(metaTimer);
+      audio.pause();
+      audio.removeAttribute("src");
+      audio.load();
+      isPlaying = false;
+      playBtn.textContent = "Play";
+      setStatus("Arrêté");
+    }
+
+    playBtn.addEventListener("click", () => (isPlaying ? stopStream() : startStream()));
+
+    audio.addEventListener("playing", () => {
+      setStatus("En direct", true);
+      if (!stations[currentIdx].metadataUrl) {
+        nowPlayingEl.textContent = "Diffusion en direct";
+      }
+    });
+    audio.addEventListener("waiting", () => setStatus("Mise en mémoire..."));
+    audio.addEventListener("error", () => {
+      if (isPlaying) setStatus("Flux hors ligne");
+    });
+
+    volume.addEventListener("input", () => (audio.volume = volume.value));
+    audio.volume = volume.value;
+
+    selectStation(0, false);
+  </script>
+</body>
+</html>
