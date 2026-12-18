@@ -51,6 +51,57 @@
       z-index: 2;
     }
 
+    /* Compteur de flocons en bas à droite */
+    .snow-counter {
+      position: fixed;
+      right: 16px;
+      bottom: 16px;
+      z-index: 3;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 14px;
+      border-radius: 999px;
+      background: rgba(15, 20, 35, 0.72);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid rgba(189, 216, 249, 0.22);
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.45);
+      color: #e0f2fe;
+      font-size: 0.8rem;
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+      user-select: none;
+      transition: transform 0.18s ease, border-color 0.25s ease;
+    }
+
+    .snow-counter.bump {
+      transform: scale(1.07);
+      border-color: rgba(125, 211, 252, 0.65);
+    }
+
+    .snow-counter svg {
+      color: #7dd3fc;
+      flex-shrink: 0;
+      animation: slowSpin 12s linear infinite;
+    }
+
+    .snow-level {
+      font-size: 0.7rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: rgba(125, 211, 252, 0.14);
+      color: #bae6fd;
+    }
+
+    @keyframes slowSpin {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+
     /* --- Disposition mobile par défaut (verticale) --- */
     .player {
       position: relative;
@@ -522,6 +573,20 @@
 <body>
   <canvas id="snowCanvas" aria-hidden="true"></canvas>
 
+  <!-- Compteur de flocons générés en bas à droite -->
+  <div id="snowCounter" class="snow-counter" title="Glisse ton doigt ou ta souris pour générer de la neige">
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <line x1="2" y1="12" x2="22" y2="12"></line>
+      <line x1="12" y1="2" x2="12" y2="22"></line>
+      <path d="m20 16-4-4 4-4"></path>
+      <path d="m4 8 4 4-4 4"></path>
+      <path d="m16 4-4 4-4-4"></path>
+      <path d="m8 20 4-4 4 4"></path>
+    </svg>
+    <span id="snowCountText">0</span>
+    <span id="snowLevel" class="snow-level">Brise</span>
+  </div>
+
   <div id="player" class="player">
     <div class="top-bar">
       <div id="badge" class="status-bar">
@@ -576,7 +641,7 @@
     const station = {
       title: "Noël avec Andrew",
       artist: "Andrew Signature",
-      streamUrl: `https://${host}/stream%0A`,
+      streamUrl: `https://${host}/stream`,
       cover: "./noelsigne.png"
     };
 
@@ -823,11 +888,94 @@
       }
     });
 
-    // --- Neige tombante + neige qui suit le doigt / la souris ---
+    // --- Neige évolutive + sprites SVG haute précision + compteur ---
     const snowCanvas = document.getElementById("snowCanvas");
     const sCtx = snowCanvas.getContext("2d");
+    const snowCounterEl = document.getElementById("snowCounter");
+    const snowCountText = document.getElementById("snowCountText");
+    const snowLevelEl = document.getElementById("snowLevel");
+
     let flakes = [];
-    let touchFlakes = [];
+    let generatedSnowCount = 0;
+    let bumpTimer = null;
+    const MAX_FLAKES = 340;
+
+    // Pré-rendu de vrais flocons SVG en images nettes pour des performances 60 FPS
+    const svgShapes = [
+      // 0 : Flocon classique 6 branches (inspiré Lucide Snowflake)
+      `<svg xmlns="http://w3.org" width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="#e0f2fe" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+        <line x1="2" y1="12" x2="22" y2="12"/><line x1="12" y1="2" x2="12" y2="22"/>
+        <path d="m20 16-4-4 4-4"/><path d="m4 8 4 4-4 4"/>
+        <path d="m16 4-4 4-4-4"/><path d="m8 20 4-4 4 4"/>
+      </svg>`,
+      // 1 : Cristal royal étoilé (dendrite détaillée)
+      `<svg xmlns="http://w3.org" width="64" height="64" viewBox="0 0 64 64" fill="none" stroke="#bae6fd" stroke-width="2.2" stroke-linecap="round">
+        <g transform="translate(32,32)">
+          <path d="M0-27V27 M-23.4-13.5L23.4 13.5 M-23.4 13.5L23.4-13.5"/>
+          <path d="M-5-19L0-24L5-19 M-5 19L0 24L5 19"/>
+          <path d="M-19-5L-24 0L-19 5 M19-5L24 0L19 5"/>
+          <circle cx="0" cy="0" r="5" fill="#e0f2fe" fill-opacity="0.35"/>
+        </g>
+      </svg>`,
+      // 2 : Étoile scintillante de Noël (Sparkle 4 pointes)
+      `<svg xmlns="http://w3.org" width="64" height="64" viewBox="0 0 24 24" fill="#fef08a" stroke="#fde047" stroke-width="1">
+        <path d="M12 2L14.4 9.6L22 12L14.4 14.4L12 22L9.6 14.4L2 12L9.6 9.6Z"/>
+      </svg>`,
+      // 3 : Grand flocon géométrique hexagonal turquoise
+      `<svg xmlns="http://w3.org" width="64" height="64" viewBox="0 0 64 64" fill="none" stroke="#7dd3fc" stroke-width="2" stroke-linecap="round">
+        <polygon points="32,18 44,25 44,39 32,46 20,39 20,25" fill="#38bdf8" fill-opacity="0.16"/>
+        <line x1="32" y1="6" x2="32" y2="58"/><line x1="9.5" y1="19" x2="54.5" y2="45"/><line x1="54.5" y1="19" x2="9.5" y2="45"/>
+        <circle cx="32" cy="6" r="2.2" fill="#e0f2fe"/><circle cx="32" cy="58" r="2.2" fill="#e0f2fe"/>
+        <circle cx="9.5" cy="19" r="2.2" fill="#e0f2fe"/><circle cx="54.5" cy="45" r="2.2" fill="#e0f2fe"/>
+        <circle cx="54.5" cy="19" r="2.2" fill="#e0f2fe"/><circle cx="9.5" cy="45" r="2.2" fill="#e0f2fe"/>
+      </svg>`
+    ];
+
+    const spriteImages = svgShapes.map((svg) => {
+      const img = new Image();
+      img.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
+      return img;
+    });
+
+    function pickFlakeType(count) {
+      const r = Math.random();
+      if (count < 25) {
+        return { kind: "dot", size: Math.random() * 2.5 + 1.1 };
+      }
+      if (count < 90) {
+        if (r < 0.35) return { kind: "svg", sprite: 0, size: Math.random() * 10 + 12 };
+        return { kind: "dot", size: Math.random() * 3 + 1.2 };
+      }
+      if (count < 220) {
+        if (r < 0.25) return { kind: "svg", sprite: 1, size: Math.random() * 14 + 16 };
+        if (r < 0.55) return { kind: "svg", sprite: 0, size: Math.random() * 12 + 12 };
+        if (r < 0.68) return { kind: "svg", sprite: 2, size: Math.random() * 10 + 10 };
+        return { kind: "dot", size: Math.random() * 3.4 + 1.4 };
+      }
+      // >= 220 : Magie de Noël complète (grands flocons royaux, hexagones turquoise, étoiles dorées)
+      if (r < 0.24) return { kind: "svg", sprite: 3, size: Math.random() * 16 + 18 };
+      if (r < 0.48) return { kind: "svg", sprite: 1, size: Math.random() * 16 + 16 };
+      if (r < 0.68) return { kind: "svg", sprite: 2, size: Math.random() * 12 + 11 };
+      if (r < 0.84) return { kind: "svg", sprite: 0, size: Math.random() * 12 + 12 };
+      return { kind: "dot", size: Math.random() * 3.8 + 1.5 };
+    }
+
+    function createFlake(x, y, boost = false) {
+      const spec = pickFlakeType(generatedSnowCount);
+      return {
+        x: x ?? Math.random() * snowCanvas.width,
+        y: y ?? Math.random() * snowCanvas.height,
+        kind: spec.kind,
+        sprite: spec.sprite ?? 0,
+        size: spec.size,
+        speedY: (Math.random() * 0.8 + 0.45) + (boost ? Math.random() * 0.6 : 0),
+        vx: boost ? (Math.random() * 1.4 - 0.7) : 0,
+        drift: Math.random() * Math.PI * 2,
+        angle: Math.random() * Math.PI * 2,
+        spin: (Math.random() - 0.5) * 0.03,
+        opacity: Math.random() * 0.45 + 0.45
+      };
+    }
 
     function resizeSnow() {
       snowCanvas.width = window.innerWidth;
@@ -836,45 +984,59 @@
 
     function initSnow() {
       resizeSnow();
-      const count = Math.min(75, Math.floor((window.innerWidth * window.innerHeight) / 14000));
-      flakes = Array.from({ length: count }, () => ({
-        x: Math.random() * snowCanvas.width,
-        y: Math.random() * snowCanvas.height,
-        r: Math.random() * 2.4 + 0.8,
-        speedY: Math.random() * 0.7 + 0.35,
-        drift: Math.random() * Math.PI * 2,
-        opacity: Math.random() * 0.55 + 0.2
-      }));
+      if (flakes.length === 0) {
+        const baseCount = Math.min(45, Math.floor((window.innerWidth * window.innerHeight) / 22000));
+        flakes = Array.from({ length: baseCount }, () => createFlake());
+      }
     }
 
-    function spawnTouchSnow(x, y, amount = 3) {
+    function updateCounterUI() {
+      snowCountText.textContent = generatedSnowCount.toLocaleString("fr-CA");
+      if (generatedSnowCount >= 220) {
+        snowLevelEl.textContent = "Magie ✨";
+      } else if (generatedSnowCount >= 90) {
+        snowLevelEl.textContent = "Tempête ❄️";
+      } else if (generatedSnowCount >= 25) {
+        snowLevelEl.textContent = "Flocons";
+      } else {
+        snowLevelEl.textContent = "Brise";
+      }
+
+      snowCounterEl.classList.add("bump");
+      clearTimeout(bumpTimer);
+      bumpTimer = setTimeout(() => snowCounterEl.classList.remove("bump"), 160);
+    }
+
+    function addInteractiveSnow(x, y, amount = 2) {
       for (let i = 0; i < amount; i++) {
-        touchFlakes.push({
-          x: x + (Math.random() * 18 - 9),
-          y: y + (Math.random() * 18 - 9),
-          r: Math.random() * 3.2 + 1.4,
-          vx: Math.random() * 1.6 - 0.8,
-          vy: Math.random() * 1.4 + 0.5,
-          life: 1,
-          decay: Math.random() * 0.018 + 0.012
-        });
+        generatedSnowCount++;
+        const f = createFlake(
+          x + (Math.random() * 22 - 11),
+          y + (Math.random() * 22 - 11),
+          true
+        );
+        if (flakes.length < MAX_FLAKES) {
+          flakes.push(f);
+        } else {
+          // Remplace un ancien flocon pour faire évoluer la tempête vers les formes spéciales
+          const replaceIdx = Math.floor(Math.random() * flakes.length);
+          flakes[replaceIdx] = f;
+        }
       }
-      if (touchFlakes.length > 220) {
-        touchFlakes.splice(0, touchFlakes.length - 220);
-      }
+      updateCounterUI();
     }
 
     window.addEventListener("pointermove", (e) => {
-      spawnTouchSnow(e.clientX, e.clientY, 2);
+      addInteractiveSnow(e.clientX, e.clientY, 1);
     }, { passive: true });
 
     window.addEventListener("pointerdown", (e) => {
-      spawnTouchSnow(e.clientX, e.clientY, 7);
+      addInteractiveSnow(e.clientX, e.clientY, 5);
     }, { passive: true });
 
     window.addEventListener("touchmove", (e) => {
       for (const t of e.touches) {
-        spawnTouchSnow(t.clientX, t.clientY, 2);
+        addInteractiveSnow(t.clientX, t.clientY, 1);
       }
     }, { passive: true });
 
@@ -883,37 +1045,34 @@
 
       for (const f of flakes) {
         f.y += f.speedY;
-        f.drift += 0.012;
-        f.x += Math.sin(f.drift) * 0.35;
+        f.drift += 0.014;
+        f.vx *= 0.96;
+        f.x += f.vx + Math.sin(f.drift) * 0.4;
+        f.angle += f.spin;
 
-        if (f.y > snowCanvas.height + 5) {
-          f.y = -5;
+        if (f.y > snowCanvas.height + 24) {
+          f.y = -20;
           f.x = Math.random() * snowCanvas.width;
         }
-        if (f.x > snowCanvas.width + 5) f.x = -5;
-        if (f.x < -5) f.x = snowCanvas.width + 5;
+        if (f.x > snowCanvas.width + 24) f.x = -20;
+        if (f.x < -24) f.x = snowCanvas.width + 20;
 
-        sCtx.beginPath();
-        sCtx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
-        sCtx.fillStyle = `rgba(226, 240, 255, ${f.opacity})`;
-        sCtx.fill();
-      }
-
-      for (let i = touchFlakes.length - 1; i >= 0; i--) {
-        const tf = touchFlakes[i];
-        tf.x += tf.vx;
-        tf.y += tf.vy;
-        tf.vy += 0.02;
-        tf.life -= tf.decay;
-
-        if (tf.life <= 0) {
-          touchFlakes.splice(i, 1);
-          continue;
+        if (f.kind === "svg") {
+          const img = spriteImages[f.sprite];
+          if (img && img.complete && img.naturalWidth > 0) {
+            sCtx.save();
+            sCtx.globalAlpha = f.opacity;
+            sCtx.translate(f.x, f.y);
+            sCtx.rotate(f.angle);
+            sCtx.drawImage(img, -f.size / 2, -f.size / 2, f.size, f.size);
+            sCtx.restore();
+            continue;
+          }
         }
 
         sCtx.beginPath();
-        sCtx.arc(tf.x, tf.y, tf.r * tf.life, 0, Math.PI * 2);
-        sCtx.fillStyle = `rgba(189, 216, 249, ${tf.life * 0.9})`;
+        sCtx.arc(f.x, f.y, f.size, 0, Math.PI * 2);
+        sCtx.fillStyle = `rgba(226, 240, 255, ${f.opacity})`;
         sCtx.fill();
       }
 
