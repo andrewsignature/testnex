@@ -572,14 +572,11 @@
   <video id="pipVideo" muted playsinline class="hidden-pip"></video>
 
   <script>
-    const sub = "absorption-nickel-dated-jessica";
-    const domain = ["trycloudflare", "com"].join(".");
-    const base = `https://${sub}.${domain}`;
-
+    const host = "radio." + "andrewsignature.com";
     const station = {
       title: "Noël avec Andrew",
       artist: "Andrew Signature",
-      streamUrl: `${base}/stream%0A`,
+      streamUrl: `https://${host}/stream%0A`,
       cover: "./noelsigne.png"
     };
 
