@@ -314,11 +314,15 @@
   </div>
 
   <script>
+    const sub = "absorption-nickel-dated-jessica";
+    const domain = ["trycloudflare", "com"].join(".");
+    const base = `https://${sub}.${domain}`;
+
     const station = {
       name: "Ma Radio Live",
-      streamUrl: "https://trycloudflare.com",
+      streamUrl: `${base}/stream`,
       cover: "https://placehold.co",
-      metadataUrl: "https://trycloudflare.com"
+      metadataUrl: `${base}/status-json.xsl`
     };
 
     const player = document.getElementById("player");
